@@ -17,6 +17,7 @@ import java.nio.file.Paths;
         "org.example.spring.repo",
         "org.example.db",
         "org.example.entity",
+        "org.example.constants",
         "org.example.util",
         "org.example.processors"
 })

@@ -74,7 +74,9 @@ public class Pbf implements Contragent {
         String reqNumber = req.getRequestNumber();
         List<Path> files = userUploadSession.getSavedJpgPaths();
         String url = "https://service.unitodi.ru/rest/api/2/issue/" + reqNumber + "/attachments";
-
+        if(userUploadSession.getText().isEmpty() && !files.isEmpty()){
+            userUploadSession.setText("Приложен акт");
+        }
         MultipartBody.Builder builder = new MultipartBody.Builder()
                 .setType(MultipartBody.FORM);
         if (!files.isEmpty()) {

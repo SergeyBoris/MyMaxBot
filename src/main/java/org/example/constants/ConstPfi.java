@@ -1,6 +1,5 @@
 package org.example.constants;
 
-import org.example.configs.Config;
 import org.example.configs.ConfigLoader;
 import org.example.configs.PfiConfig;
 

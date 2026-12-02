@@ -1,5 +1,6 @@
 package org.example.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
@@ -16,6 +17,10 @@ public class Update {
     private long timestamp; // в мс
     private String userLocale;
     private String updateType;
+    @JsonIgnore
+    private String reqNumber;
+    @JsonIgnore
+    private String contragent;
 
 
 

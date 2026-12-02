@@ -11,6 +11,7 @@ public class ConstPbf {
     public static String ISSUE_URL;
     public static String AUTHORISATION;
     public static String COOKIE;
+
     private static final Set<String> CANCELLED_STATUS_IDS;
 
     static {

@@ -30,13 +30,14 @@ public class CallbackProcessor {
     }
 
     public void process(Update update) {
-        long senderUserId = update.getCallBack().getUser().getUserBotId();
         long senderChatId = update.getMessage().getRecipient().getChatId();
 
 
         if (update.getCallBack() != null) {
             String payload = update.getCallBack().getPayload();
             String contragentName = "";
+
+
             if(payload.startsWith("all_requests_")){
                 contragentName = payload.substring("all_requests_".length()).toUpperCase();
                 payload = "all_requests_";
@@ -55,10 +56,10 @@ public class CallbackProcessor {
 
                 }
                 case "close_request", "localized" -> {
-
                     String[] split = update.getMessage().getBody().getText().split("\n");
                     String reqNumber = split[0];
                     String contragent = split[1];
+
                     log.info("button close_request ALFA (localized) {}\n {}", reqNumber, LocalDateTime.now());
                     System.out.println("КОНТРАГЕНТ : " + contragent);
                     usersSessions.put(userId, new UserUploadSession(reqNumber, contragent));
@@ -89,7 +90,6 @@ public class CallbackProcessor {
                         UserUploadSession userUploadSession = usersSessions.get(userId);
                         String text = usersSessions.get(userId).getText();
                         String status = usersSessions.get(userId).getStatus();
-                        String contragent = usersSessions.get(userId).getContragent();
                         System.out.println(userId);
                         List<String> photoUrls = userUploadSession.getPhotoUrls();
                         String requestNumber = userUploadSession.getRequestNumber();
@@ -114,62 +114,50 @@ public class CallbackProcessor {
                         messageService.sendSimpleMessage(update.getMessage().getRecipient().getChatId(), "МЕНЮ", Const.KEYBOARD_ALL_REQ);
                     }
                 }
-//                case "all_requests_hendz" -> {
-//                    messageService.sendSimpleMessage(update.getMessage().getRecipient().getChatId(), "ОБРАБОТКА...",null);
-//                    List<ReqMaxDto> allReq = botRequestService.getAllRequests("HENDZ");
-//                    if (allReq != null && !allReq.isEmpty()) {
-//                        for (ReqMaxDto req : allReq) {
-//                            messageService.sendSimpleMessage(senderChatId, req.toString(), Const.KEYBOARD_ALL_REQ);
-//                        }
-//                    } else {
-//                        messageService.sendSimpleMessage(senderChatId, "нет заявок", Const.KEYBOARD_ALL_REQ);
-//                    }
-//
-//                }
                 case "cancel_work_with_req" -> {
                     UserUploadSession userUploadSession = usersSessions.get(userId);
                     log.info("cancel_work_with_req {}",  userUploadSession.getRequestNumber() == null? null : userUploadSession.getRequestNumber());
                     usersSessions.remove(update.getCallBack().getUser().getUserBotId());
                     messageService.sendSimpleMessage(update.getMessage().getRecipient().getChatId(), "Работа с заявкой прекращена", Const.KEYBOARD_ALL_REQ);
                 }
-//                case "all_requests_pfi" -> {
-//                    messageService.sendSimpleMessage(update.getMessage().getRecipient().getChatId(), "ОБРАБОТКА...",null);
-//                    List<ReqMaxDto> pfi = botRequestService.getAllRequests("PFI");
-//                    if (pfi != null && !pfi.isEmpty()) {
-//                        for (ReqMaxDto req : pfi) {
-//                            messageService.sendSimpleMessage(senderChatId, req.toString(), Const.KEYBOARD_ATTACHMENT_TO_ALL_REQ_PFI);
-//                        }
-//                    } else {
-//                        messageService.sendSimpleMessage(senderChatId, "нет заявок", Const.KEYBOARD_ALL_REQ);
-//
-//                    }
-//                }
                 case "p_n_r" -> {
-
                     String[] split = update.getMessage().getBody().getText().split("\n");
                     String reqNumber = split[0];
                     String contragent = split[1];
+
                     log.info("button P_N_R reqNum = {}\n {}", reqNumber, LocalDateTime.now());
                     usersSessions.put(userId, new UserUploadSession(reqNumber, contragent));
-                    messageService.sendSimpleMessage(senderChatId,"Выберите статус заявки",Const.KEYBOARD_ATTACHMENT_TO_PFI_PNR); // следующее сообщение
+                    messageService.sendSimpleMessage(senderChatId,"Выберите статус заявки", Const.KEYBOARD_ATTACHMENT_TO_PFI_PNR); // следующее сообщение
                 }
                 case "p_n_r_worked" -> {
                     UserUploadSession userUploadSession = usersSessions.get(userId);
-                    String reqNumber = userUploadSession.getRequestNumber();
-                    log.info("button P_N_R reqNum = {}\n {}", reqNumber, LocalDateTime.now());
+                    log.info("button P_N_R worked = {}\n {}", userUploadSession.getRequestNumber(), LocalDateTime.now());
                     botRequestService.specialContragentAction("PFI", "p_n_r_worked", usersSessions.get(userId));
 
                     extractNextMessageToUser(update, userId);
                 } case "p_n_r_not_allowed" -> {
                     UserUploadSession userUploadSession = usersSessions.get(userId);
-                    String reqNumber = userUploadSession.getRequestNumber();
-                    log.info("button P_N_R reqNum = {}\n {}", reqNumber, LocalDateTime.now());
+                    log.info("button p_n_r_not_allowed = {}\n {}", userUploadSession.getRequestNumber(), LocalDateTime.now());
                     botRequestService.specialContragentAction("PFI", "p_n_r_not_allowed", usersSessions.get(userId));
 
                     extractNextMessageToUser(update, userId);
+                }case "pfi_demontage" -> {
+                    String[] split = update.getMessage().getBody().getText().split("\n");
+                    String reqNumber = split[0];
+                    String contragent = split[1];
+                    log.info("button pfi_demontage reqNum = {}\n {}", reqNumber, LocalDateTime.now());
+                    usersSessions.put(userId, new UserUploadSession(reqNumber, contragent));
+                    botRequestService.specialContragentAction("PFI", "pfi_demontage", usersSessions.get(userId));
+                    extractNextMessageToUser(update, userId);
+
+                }default -> {
+                    UserUploadSession userUploadSession = usersSessions.get(userId);
+                    log.info("button {} reqNum = {}\n {}", payload, userUploadSession.getRequestNumber(), LocalDateTime.now());
+                    botRequestService.specialContragentAction(userUploadSession.getContragent(), payload, usersSessions.get(userId));
+                    extractNextMessageToUser(update, userId);
                 }
 
-                    default -> System.out.println("какимто чудом узерсессия нулевая");
+
                 }
 
 

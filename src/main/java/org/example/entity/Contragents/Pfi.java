@@ -8,10 +8,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.constants.Const;
 import org.example.constants.ConstPfi;
-import org.example.entity.InlineKeyboard;
-import org.example.entity.Req;
-import org.example.entity.ReqStatus;
-import org.example.entity.User;
+import org.example.entity.*;
+import org.example.entity.mapper.ContragentButtonLoader;
+import org.example.entity.mapper.ContragentKeyboardLoader;
 import org.example.services.MessageService;
 import org.example.spring.service.ReqService;
 import org.example.spring.service.UserService;
@@ -43,6 +42,36 @@ public class Pfi implements Contragent {
 
     public static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 YaBrowser/26.4.0.0 Safari/537.36";
     public static final String CONTENT_TYPE = "application/x-www-form-urlencoded; charset=UTF-8";
+    private final ContragentButtonLoader buttonLoader;
+    private final ContragentKeyboardLoader keyboardLoader;
+    private final Map<String, ContragentButton> buttons = new LinkedHashMap<>();
+    private final Map<String, InlineKeyboard> keyBoards = new LinkedHashMap<>();
+
+
+
+//    private static Map<String, InlineKeyboard> initKeyBoards() {
+//
+//
+//
+//
+////
+////        ContragentButton BTN_DEM_SV_WITH_INK = new ContragentButton("callback", "успех", "demontage_success_with_ink");
+////        Button BTN_DEM_SV_WITHOUT_INK = new Button("callback", "успех", "demontage_success_without_ink");
+////        Button BTN_DEM_SV_INK_FIRST = new Button("callback", "успех", "demontage_success_ink_first");
+////        InlineKeyboard KEYBOARD_ATTACHMENT_TO_PFI_DEM = new InlineKeyboard("inline_keyboard", new KeyBoard(List.of(
+////                List.of(BTN_DEM_SUCCESS, BTN_DEM_NO_ACCESS),
+////                List.of(DEM_NEED_ANOTHER_DRIVE),
+////                List.of(Const.BTN_CANCEL))));
+////        keyboards.put("kbd_attachment_to_pfi_dem", KEYBOARD_ATTACHMENT_TO_PFI_DEM);
+////        InlineKeyboard KEYBOARD_ATTACHMENT_TO_PFI_DEM_INK_STATUS = new InlineKeyboard("inline_keyboard", new KeyBoard(List.of(
+////                List.of(BTN_DEM_SV_WITH_INK),
+////                List.of(BTN_DEM_SV_INK_FIRST),
+////                List.of(BTN_DEM_SV_WITHOUT_INK),
+////                List.of(Const.BTN_CANCEL))));
+////        keyboards.put("KEYBOARD_ATTACHMENT_TO_PFI_DEM_INK_STATUS", KEYBOARD_ATTACHMENT_TO_PFI_DEM_INK_STATUS);
+////        return keyboards;
+//
+//    }
 
 
     private final MessageService messageService;
@@ -57,6 +86,8 @@ public class Pfi implements Contragent {
     @Override
     @PostConstruct
     public void initCash() {
+        buttons.putAll(buttonLoader.load(name));
+        keyBoards.putAll(keyboardLoader.load(name,buttons));
         try {
             cashNewReq.putAll(reqService.findByStatusesAndContragent(
                     List.of(ReqStatus.NEW, ReqStatus.CLOSED_BY_ENGINEER), name));
@@ -112,7 +143,7 @@ public class Pfi implements Contragent {
                 .map(User::getChatId)
                 .toList();
         // 2. Основной запрос
-        Map<String,Req> allRequestsFromSyte = new LinkedHashMap<>();
+        Map<String, Req> allRequestsFromSyte = new LinkedHashMap<>();
         System.out.println("ПФИ ИЩЕТ НАЧАЛО");
 
         try {
@@ -164,7 +195,7 @@ public class Pfi implements Contragent {
             }
 
             for (Req req : parseReq(response.body())) {
-                allRequestsFromSyte.put(req.getRequestNumber(),req);
+                allRequestsFromSyte.put(req.getRequestNumber(), req);
             }
 
         } catch (Exception e) {
@@ -221,6 +252,7 @@ public class Pfi implements Contragent {
         log.info("New reqMaxDTO {}", req.getRequestNumber());
 
     }
+
     @Override
     public void processNewEmail(Message message, Long uid) {
 
@@ -356,6 +388,17 @@ public class Pfi implements Contragent {
                 log.info("entered phoneContactOnTst {}", phoneContactOnTst);
                 userUploadSession.setParams("params[894]", phoneContactOnTst); // имя отправителя заявки
                 userUploadSession.setNextMessageToUser("Приложите фото и нажмите готово ", Const.KEYBOARD_END_PHOTO);
+            }
+            default -> {
+
+                    ContragentButton contragentButton = buttons.get(action.toLowerCase());
+
+                if(contragentButton.getParams()!=null) {
+                    contragentButton.getParams().forEach(userUploadSession::setParams); // установка параиетров из кнопки в юзерсессию
+                }
+
+
+                userUploadSession.setNextMessageToUser(contragentButton.getNextMessage(), keyBoards.get(contragentButton.getNextKeyBoard()));
             }
 
 
@@ -493,8 +536,6 @@ public class Pfi implements Contragent {
         }
         throw new RuntimeException("Не найден " + fieldName);
     }
-
-
 
 
 }
